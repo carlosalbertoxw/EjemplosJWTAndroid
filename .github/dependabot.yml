@@ -12,6 +12,12 @@ updates:
         patterns: ["androidx.*", "com.android.*"]
       kotlin:
         patterns: ["org.jetbrains.kotlin*", "com.google.devtools.ksp*"]
+    ignore:
+      # CodeQL (2.27.6) solo analiza Kotlin por debajo de 2.4.30: con una versión
+      # más nueva, su compilación falla y el código queda sin analizar. Quitar
+      # esta regla cuando CodeQL admita Kotlin 2.5.
+      - dependency-name: "org.jetbrains.kotlin*"
+        versions: ["[2.4.30,)"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
