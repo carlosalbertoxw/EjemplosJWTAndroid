@@ -37,6 +37,7 @@ fun ApiFailure.asText(): String = when (this) {
 @Composable
 fun HomeMessage.asText(): String = when (this) {
     HomeMessage.TokensRefreshed -> stringResource(R.string.msg_tokens_refreshed)
+
     is HomeMessage.ProductCreated ->
         stringResource(R.string.msg_product_created, name ?: "", id)
 }

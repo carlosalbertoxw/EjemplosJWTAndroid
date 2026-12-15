@@ -2,7 +2,8 @@ package com.carlosalbertoxw.ejemplos_jwt_android.ui
 
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -71,7 +72,9 @@ class LoginScreenTest {
         compose.onNodeWithText("Contraseña").performTextInput("Admin123!")
         compose.onNodeWithText("Entrar").performClick()
 
-        compose.onNodeWithText("No se pudo conectar", substring = true).assertExists()
+        compose.waitUntil {
+            compose.onAllNodesWithText("No se pudo conectar", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
         assertNull(storage.current())
     }
 

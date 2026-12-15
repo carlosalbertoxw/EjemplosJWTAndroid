@@ -63,7 +63,7 @@ class CreateProductViewModel(private val products: ProductsRepository) : ViewMod
                         name = name.trim(),
                         description = description.trim().takeIf { it.isNotBlank() },
                         price = price,
-                    )
+                    ),
                 )
             }
                 .onSuccess {
@@ -81,17 +81,16 @@ class CreateProductViewModel(private val products: ProductsRepository) : ViewMod
     }
 }
 
+/** Precio máximo del contrato común (la API lo valida igualmente). */
+private const val MAX_PRICE = 1_000_000_000.0
+
 /**
  * Pantalla dedicada al alta de productos (solo rol Admin).
  * Al crearse el producto se notifica con onCreated y se vuelve a la lista.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CreateProductScreen(
-    vm: CreateProductViewModel,
-    onClose: () -> Unit,
-    onCreated: (Product) -> Unit,
-) {
+fun CreateProductScreen(vm: CreateProductViewModel, onClose: () -> Unit, onCreated: (Product) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var price by rememberSaveable { mutableStateOf("") }
@@ -159,14 +158,14 @@ fun CreateProductScreen(
             Spacer(Modifier.height(16.dp))
 
             Button(
-                enabled = name.isNotBlank() && priceValue != null && priceValue >= 0 && !state.isCreating,
+                enabled = name.isNotBlank() && priceValue != null && priceValue in 0.0..MAX_PRICE && !state.isCreating,
                 onClick = { vm.create(name, description, priceValue ?: return@Button) },
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
                     stringResource(
-                        if (state.isCreating) R.string.create_submitting else R.string.create_submit
-                    )
+                        if (state.isCreating) R.string.create_submitting else R.string.create_submit,
+                    ),
                 )
             }
 

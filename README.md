@@ -43,9 +43,12 @@ sequenceDiagram
     API-->>App: 200 OK
 ```
 
-Si el refresh también falla (token revocado o expirado), la app borra la
-sesión local y vuelve sola a la pantalla de login. Este flujo está cubierto
-por tests unitarios con un servidor HTTP falso (MockWebServer).
+Si el servidor rechaza el refresh (`400` o `401`: token revocado o
+expirado), la app borra la sesión local y vuelve sola al catálogo público, la
+pantalla sin sesión desde la que se inicia sesión.
+Si el fallo es pasajero (sin red, `429` o `5xx`), la sesión se conserva para
+reintentar más tarde. Este flujo está cubierto por tests unitarios con un
+servidor HTTP falso (MockWebServer).
 
 Toda renovación (la automática ante un 401 y la del botón “Renovar tokens”)
 pasa por un único `TokenRefresher` con un lock: con rotación de refresh
@@ -137,21 +140,35 @@ es `AppContainer`.
 ```
 ./gradlew :app:testDebugUnitTest   # pruebas unitarias y de pantallas (Robolectric)
 ./gradlew :app:lintDebug           # Android Lint (falla ante cualquier aviso)
+./gradlew spotlessCheck            # formato (ktlint); ./gradlew spotlessApply lo corrige
 ```
 
 Lint trata los avisos como errores, salvo los de «hay una versión más nueva»
-de una dependencia: esos los cubre Dependabot con sus PR semanales.
+de una dependencia: esos los cubre Dependabot con sus PR semanales. El formato
+lo aplica Spotless con ktlint (estilo de Android Studio, con comas finales; ver
+[build.gradle.kts](build.gradle.kts)).
+
+En CI (GitHub Actions) corren el formato, las pruebas, lint y el build de
+release, además de CodeQL. Dependabot propone cada semana las actualizaciones;
+las de parche y menores se fusionan solas cuando pasan los checks que exige
+`master` (build y CodeQL), y un workflow diario borra sus ramas ya fusionadas.
 
 - `TokenAuthenticatorTest` — el flujo 401 → refresh → reintento con un
   servidor HTTP falso (MockWebServer): renovación exitosa, refresh fallido
   (borra la sesión), límite de un reintento (sin bucles) y sin sesión.
 - `TokenRefresherTest` — varias renovaciones simultáneas del mismo token
   hacen un solo canje en el servidor; un refresh rechazado borra la sesión y
-  un error de red la conserva.
+  un error de red, un `429` o un `5xx` la conservan.
 - `JwtDecoderTest` — decodificación del payload Base64Url de un JWT.
 - `LoginScreenTest` — la pantalla de login en Compose, en la JVM con
   Robolectric (sin emulador): el botón se habilita con ambos campos, un login
   correcto inicia la sesión y un error de red se muestra sin iniciarla.
+- `HomeScreenTest` — la pantalla principal contra una API falsa: un refresh
+  rechazado cierra la sesión, un `429` la conserva y avisa, y solo el rol
+  Admin ve el botón para crear productos.
+- `CreateProductScreenTest` — el alta de productos: validación del nombre y
+  del precio (de 0 a 1 000 000 000), el `403` que la API devuelve sin rol
+  Admin y el aviso a la pantalla anterior cuando el producto se crea.
 
 ## Notas de seguridad
 
@@ -167,6 +184,8 @@ Este es un proyecto educativo; aun así aplica varias prácticas reales:
   solo en debug** ([src/debug](app/src/debug)); el APK de release no tiene esa
   excepción, así que su API debe ir por HTTPS.
 - El APK de release se compila con **R8** (código reducido y ofuscado).
+- La contraseña se escribe en un **campo seguro** (`OutlinedSecureTextField`):
+  el texto no se puede copiar ni queda en el historial del teclado.
 - El log de peticiones (útil para estudiar el flujo en Logcat) solo existe
   en compilaciones **debug**; en release no se registra nada. El encabezado
   `Authorization` se oculta, pero los cuerpos se ven completos: el del login
@@ -190,15 +209,21 @@ Este es un proyecto educativo; aun así aplica varias prácticas reales:
   `Retry-After`).
 - **La sesión “se cierra sola”**: es el comportamiento esperado cuando el
   refresh token expira o fue revocado (p. ej. reutilización detectada tras
-  la rotación): la app borra la sesión y vuelve al login.
+  la rotación): la app borra la sesión y vuelve al catálogo público. Si la API
+  solo falló un momento (sin red, `429` o `5xx`), la sesión no se cierra.
 
 ## Stack
 
 Kotlin 2.4 · AGP 9.5 (Kotlin integrado) · Gradle 9.9 · Jetpack Compose (BOM
-2026.11) · Retrofit 3 · OkHttp 5 · Moshi con KSP · DataStore · compileSdk 37.2
+2026.12) · Retrofit 3 · OkHttp 5 · Moshi con KSP · DataStore · compileSdk 37.2
 (targetSdk 37, minSdk 26). Pruebas: JUnit 4, MockWebServer y Robolectric con
-Compose UI Test. Las versiones están en
+Compose UI Test. Formato: Spotless con ktlint. Las versiones están en
 [gradle/libs.versions.toml](gradle/libs.versions.toml) y las actualiza Dependabot.
+
+Kotlin se mantiene en 2.4 a propósito: CodeQL todavía no analiza Kotlin 2.5, así
+que Dependabot tiene una regla que ignora esas versiones (ver
+[.github/dependabot.yml](.github/dependabot.yml)). Se quitará cuando CodeQL lo
+admita.
 
 ## Licencia
 

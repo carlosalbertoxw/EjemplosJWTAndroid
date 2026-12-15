@@ -16,7 +16,7 @@ val apiBaseUrl: Provider<String> = providers.gradleProperty("apiBaseUrl")
 
 android {
     namespace = "com.carlosalbertoxw.ejemplos_jwt_android"
-    // Compose BOM 2026.11 exige compilar contra la API 37.1 o superior.
+    // El Compose BOM (desde 2026.11) exige compilar contra la API 37.1 o superior.
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -39,7 +39,7 @@ android {
             // adaptadores generados de Moshi traen sus propias reglas).
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
     compileOptions {

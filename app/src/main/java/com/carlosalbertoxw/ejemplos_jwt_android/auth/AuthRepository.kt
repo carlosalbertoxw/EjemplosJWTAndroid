@@ -52,8 +52,8 @@ class AuthRepository(
         // automática: si coincidieran, el servidor vería el mismo refresh token
         // dos veces, lo trataría como robo y revocaría todas las sesiones.
         val outcome = withContext(Dispatchers.IO) { refresher.refresh(staleAccessToken = null) }
-        if (outcome is RefreshOutcome.NetworkError) throw outcome.cause
-        // SessionExpired: el refresher ya borró la sesión y la UI vuelve al login.
+        if (outcome is RefreshOutcome.TemporaryFailure) throw outcome.cause
+        // SessionExpired: el refresher ya borró la sesión y la UI vuelve al catálogo público.
     }
 
     /** GET /api/auth/me: pide al servidor los claims del access token actual. */

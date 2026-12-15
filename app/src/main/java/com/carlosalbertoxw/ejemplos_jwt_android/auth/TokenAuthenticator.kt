@@ -9,12 +9,11 @@ import okhttp3.Route
  * OkHttp lo invoca automáticamente cuando el servidor responde 401 (access
  * token vencido o inválido). Canjea el refresh token por un par nuevo
  * (rotación) mediante el TokenRefresher compartido y reintenta la petición
- * original con el token recién emitido. Si el refresh también falla, el
- * refresher borra la sesión y la UI vuelve al login.
+ * original con el token recién emitido. Si el servidor rechaza el refresh, el
+ * refresher borra la sesión y la UI vuelve al catálogo público; si el fallo es
+ * pasajero, la sesión se conserva y se devuelve el 401 original.
  */
-class TokenAuthenticator(
-    private val refresher: TokenRefresher,
-) : Authenticator {
+class TokenAuthenticator(private val refresher: TokenRefresher) : Authenticator {
 
     override fun authenticate(route: Route?, response: Response): Request? {
         // Ya se reintentó con un token renovado y sigue dando 401: rendirse.
@@ -28,7 +27,8 @@ class TokenAuthenticator(
             is RefreshOutcome.Refreshed -> response.request.newBuilder()
                 .header("Authorization", "Bearer ${outcome.accessToken}")
                 .build()
-            RefreshOutcome.SessionExpired, is RefreshOutcome.NetworkError -> null
+
+            RefreshOutcome.SessionExpired, is RefreshOutcome.TemporaryFailure -> null
         }
     }
 }

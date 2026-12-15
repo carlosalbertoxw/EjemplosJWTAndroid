@@ -21,18 +21,11 @@ import java.util.Locale
  * Cuando el servidor omite el precio (catálogo público) se muestra un candado.
  */
 @Composable
-fun ProductListCard(
-    products: List<Product>,
-    isLoading: Boolean,
-    modifier: Modifier = Modifier,
-) {
+fun ProductListCard(products: List<Product>, isLoading: Boolean, modifier: Modifier = Modifier) {
     Card(modifier.fillMaxWidth()) {
         Column {
             products.forEachIndexed { index, product ->
                 ListItem(
-                    headlineContent = {
-                        Text(product.name ?: stringResource(R.string.product_no_name))
-                    },
                     supportingContent = {
                         product.description?.let { Text(it) }
                     },
@@ -43,7 +36,9 @@ fun ProductListCard(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     },
-                )
+                ) {
+                    Text(product.name ?: stringResource(R.string.product_no_name))
+                }
                 if (index < products.lastIndex) HorizontalDivider()
             }
             if (products.isEmpty() && !isLoading) {
@@ -54,5 +49,4 @@ fun ProductListCard(
 }
 
 // Locale fijo: el separador decimal no debe depender del idioma del teléfono.
-private fun formatPrice(price: Double): String =
-    String.format(Locale.US, "$ %.2f", price)
+private fun formatPrice(price: Double): String = String.format(Locale.US, "$ %.2f", price)

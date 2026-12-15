@@ -125,7 +125,7 @@ private fun SessionTab(vm: HomeViewModel) {
                         stringResource(
                             R.string.session_me_expires,
                             formatUnixSeconds(me.tokenExpiresAt) ?: missing,
-                        )
+                        ),
                     )
                 }
             }

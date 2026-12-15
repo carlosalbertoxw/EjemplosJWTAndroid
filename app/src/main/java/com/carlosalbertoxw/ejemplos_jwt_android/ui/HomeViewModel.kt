@@ -30,10 +30,7 @@ data class HomeUiState(
     val error: ApiFailure? = null,
 )
 
-class HomeViewModel(
-    private val auth: AuthRepository,
-    private val products: ProductsRepository,
-) : ViewModel() {
+class HomeViewModel(private val auth: AuthRepository, private val products: ProductsRepository) : ViewModel() {
 
     var uiState by mutableStateOf(HomeUiState())
         private set

@@ -48,8 +48,8 @@ class TokenRefresherTest {
     fun `renovaciones simultaneas del mismo token hacen un solo canje`() {
         server.enqueue(
             MockResponse().setResponseCode(200).setBody(
-                """{"access_token":"access-nuevo","refresh_token":"refresh-nuevo","token_type":"Bearer","expires_in":900}"""
-            )
+                """{"access_token":"access-nuevo","refresh_token":"refresh-nuevo","token_type":"Bearer","expires_in":900}""",
+            ),
         )
         val threads = 6
         val start = CountDownLatch(1)
@@ -85,7 +85,20 @@ class TokenRefresherTest {
 
         val outcome = refresher.refresh(staleAccessToken = null)
 
-        assertTrue(outcome is RefreshOutcome.NetworkError)
+        assertTrue(outcome is RefreshOutcome.TemporaryFailure)
+        assertEquals("refresh-viejo", storage.current()?.refreshToken)
+    }
+
+    @Test
+    fun `un 429 o un 5xx conservan la sesion para reintentar`() {
+        server.enqueue(MockResponse().setResponseCode(429).setHeader("Retry-After", "30"))
+        server.enqueue(MockResponse().setResponseCode(503))
+
+        val limited = refresher.refresh(staleAccessToken = null)
+        val unavailable = refresher.refresh(staleAccessToken = null)
+
+        assertTrue(limited is RefreshOutcome.TemporaryFailure)
+        assertTrue(unavailable is RefreshOutcome.TemporaryFailure)
         assertEquals("refresh-viejo", storage.current()?.refreshToken)
     }
 }
