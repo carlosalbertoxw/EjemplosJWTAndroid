@@ -11,10 +11,7 @@ import com.carlosalbertoxw.ejemplos_jwt_android.core.apiResult
 import com.carlosalbertoxw.ejemplos_jwt_android.core.toApiFailure
 import kotlinx.coroutines.launch
 
-data class LoginUiState(
-    val isLoading: Boolean = false,
-    val error: ApiFailure? = null,
-)
+data class LoginUiState(val isLoading: Boolean = false, val error: ApiFailure? = null)
 
 class LoginViewModel(private val auth: AuthRepository) : ViewModel() {
 

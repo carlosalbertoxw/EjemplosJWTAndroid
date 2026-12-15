@@ -35,7 +35,7 @@ object TokenCipher {
             )
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .build()
+                .build(),
         )
         return generator.generateKey()
     }

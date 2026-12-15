@@ -5,16 +5,11 @@ import com.squareup.moshi.JsonClass
 
 /** Cuerpo de POST /api/auth/login */
 @JsonClass(generateAdapter = true)
-data class LoginRequest(
-    val username: String,
-    val password: String,
-)
+data class LoginRequest(val username: String, val password: String)
 
 /** Cuerpo de POST /api/auth/refresh y POST /api/auth/logout */
 @JsonClass(generateAdapter = true)
-data class RefreshRequest(
-    @Json(name = "refresh_token") val refreshToken: String,
-)
+data class RefreshRequest(@Json(name = "refresh_token") val refreshToken: String)
 
 /**
  * Respuesta de login y refresh: un access token (JWT de corta vida que se
@@ -39,16 +34,10 @@ data class Me(
 
 /** Respuestas informativas, p. ej. la de logout: {"message": "..."} */
 @JsonClass(generateAdapter = true)
-data class MessageResponse(
-    val message: String?,
-)
+data class MessageResponse(val message: String?)
 
 /**
  * Sesión guardada en el dispositivo. sessionId identifica un login concreto:
  * cambia al iniciar sesión pero se conserva cuando solo se renuevan tokens.
  */
-data class Session(
-    val accessToken: String,
-    val refreshToken: String,
-    val sessionId: String,
-)
+data class Session(val accessToken: String, val refreshToken: String, val sessionId: String)

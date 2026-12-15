@@ -1,17 +1,22 @@
 package com.carlosalbertoxw.ejemplos_jwt_android.auth
 
 import java.io.IOException
+import retrofit2.HttpException
 
 /** Resultado de intentar renovar el par de tokens. */
 sealed interface RefreshOutcome {
     /** Hay un access token vigente (recién emitido o renovado por otro hilo). */
     data class Refreshed(val accessToken: String) : RefreshOutcome
 
-    /** El servidor rechazó el refresh token (inválido, expirado o revocado): la sesión murió. */
+    /** El servidor rechazó el refresh token (400 o 401: inválido, expirado o revocado): la sesión murió. */
     data object SessionExpired : RefreshOutcome
 
-    /** No hubo respuesta del servidor; la sesión se conserva para reintentar. */
-    data class NetworkError(val cause: IOException) : RefreshOutcome
+    /**
+     * Fallo pasajero: sin respuesta (red caída), límite de intentos (429) o error
+     * del servidor (5xx). El refresh token puede seguir siendo válido, así que la
+     * sesión se conserva para reintentar.
+     */
+    data class TemporaryFailure(val cause: Exception) : RefreshOutcome
 }
 
 /**
@@ -22,10 +27,7 @@ sealed interface RefreshOutcome {
  * tokens, dos canjes simultáneos del mismo token harían que el servidor
  * detectara un "reuso" y revocara todas las sesiones del usuario.
  */
-class TokenRefresher(
-    private val storage: SessionStorage,
-    private val authApi: AuthApi,
-) {
+class TokenRefresher(private val storage: SessionStorage, private val authApi: AuthApi) {
 
     /**
      * Renueva el par de tokens de forma síncrona (bloqueante: llamar fuera del
@@ -46,15 +48,17 @@ class TokenRefresher(
         val response = try {
             authApi.refresh(RefreshRequest(session.refreshToken)).execute()
         } catch (e: IOException) {
-            return RefreshOutcome.NetworkError(e)
+            return RefreshOutcome.TemporaryFailure(e)
         }
 
-        val newTokens = response.body()
-        if (!response.isSuccessful || newTokens == null) {
+        if (response.code() == 400 || response.code() == 401) {
             // Refresh token inválido, expirado o revocado: la sesión murió.
             storage.clearBlocking()
             return RefreshOutcome.SessionExpired
         }
+        val newTokens = response.body()
+        if (!response.isSuccessful) return RefreshOutcome.TemporaryFailure(HttpException(response))
+        if (newTokens == null) return RefreshOutcome.TemporaryFailure(IOException("Respuesta vacía al renovar"))
 
         storage.updateBlocking(newTokens)
         return RefreshOutcome.Refreshed(newTokens.accessToken)

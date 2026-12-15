@@ -7,9 +7,7 @@ import retrofit2.HttpException
 
 /** Formato de error de la API: {"error": "..."} */
 @JsonClass(generateAdapter = true)
-data class ApiError(
-    val error: String?,
-)
+data class ApiError(val error: String?)
 
 /**
  * Errores de la API representados como datos, sin texto: la capa de UI los
@@ -46,7 +44,9 @@ fun Throwable.toApiFailure(): ApiFailure = when (this) {
             retryAfterSeconds = response()?.headers()?.get("Retry-After")?.toLongOrNull(),
         )
     }
+
     is IOException -> ApiFailure.Network
+
     else -> ApiFailure.Unknown(message)
 }
 
